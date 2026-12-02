@@ -8,6 +8,7 @@ import {
   SHORTEST_PREFIX_SUFFIXES, SINGLE_SURNAMES, SOFT_PLACE_SUFFIXES,
   SPECIAL_PREFIX_BLACKLIST, SPECIAL_PREFIX_STOP_CHARS, SPECIAL_SUFFIXES,
   SPEAKER_PATTERN, STOP_WORDS, TRANSLITERATION_CHARS, WEAK_NOISE_WORDS, WEAK_SURNAMES,
+  NAME_NOUN_WHITELIST,
 } from './lexicon';
 import { isPhraseCandidate, isTransliterationLike } from './candidateRules';
 import type { CandidateConfidence, CharacterCandidate, Cooccurrence } from './types';
@@ -75,6 +76,7 @@ function hasInvalidRoleShape(name: string) {
 }
 
 function isNonPersonWord(name: string) {
+  if (NAME_NOUN_WHITELIST.has(name)) return false;
   return STOP_WORDS.has(name)
     || ROLE_WORDS.has(name)
     || RELATION_WORDS.has(name)
@@ -378,6 +380,40 @@ function dropPhraseCandidates(candidates: Map<string, CandidateInfo>) {
   for (const name of [...candidates.keys()]) {
     if (isPhraseCandidate(name)) candidates.delete(name);
   }
+}
+
+// 同姓、同末字已有至少两个可信全名时，为仅有简称的人物补全家族全名。
+function inferFamilyFullNames(
+  candidates: Map<string, CandidateInfo>,
+) {
+  const groups = new Map<string, { surname: string; final: string; names: Set<string> }>();
+  for (const info of candidates.values()) {
+    if (info.name.length !== 3 || info.name.includes('·')) continue;
+    if (surnameWeight(info.name) < 0.5) continue;
+    if (!hasContextSource(info.sources) && !info.sources.has('chapter')) continue;
+    const surname = info.name[0];
+    const final = info.name[info.name.length - 1];
+    const key = `${surname}|${final}`;
+    const group = groups.get(key) ?? { surname, final, names: new Set<string>() };
+    group.names.add(info.name);
+    groups.set(key, group);
+  }
+
+  const inferred = new Map<string, string>();
+  for (const { surname, final, names } of groups.values()) {
+    if (names.size < 2) continue;
+    for (const short of [...candidates.values()]) {
+      if (short.name.length !== 2 || !short.name.endsWith(final)) continue;
+      if (!hasContextSource(short.sources) || surnameWeight(short.name) >= 0.5) continue;
+      const fullName = `${surname}${short.name}`;
+      if (candidates.has(fullName) || !isValidNameShape(fullName)) continue;
+      const info = addCandidate(candidates, fullName, 'scan');
+      for (const source of short.sources) info.sources.add(source);
+      info.aliases.add(short.name);
+      inferred.set(fullName, short.name);
+    }
+  }
+  return inferred;
 }
 
 const NAME_EXTENSION_SUFFIXES = new Set([
@@ -717,8 +753,14 @@ export function extractCharacterCandidates(
   // 截断补全放在“强名前缀短语清理”之后：短名可能凭章节标题子串命中拿到 chapter
   // 来源，从而把真正完整的姓名误判成“强名 + 多余字”而删除。
   extendTruncatedScannedNames(text, candidates, scanFollowChars);
+  const inferredFullNames = inferFamilyFullNames(candidates);
   const actualCounts = new Map<string, number>();
   for (const name of candidates.keys()) actualCounts.set(name, countOccurrences(text, name));
+  for (const [fullName, shortName] of inferredFullNames) {
+    if ((actualCounts.get(fullName) ?? 0) === 0) {
+      actualCounts.set(fullName, actualCounts.get(shortName) ?? 0);
+    }
+  }
   resolveFullNameAliases(text, candidates);
   absorbShorterNames(candidates, actualCounts);
   expandSuffixAliases(text, candidates);

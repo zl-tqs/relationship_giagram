@@ -6,11 +6,12 @@ const ACTION_PHRASE_LEAD_CHARS = new Set('手拉推瞅赦纨命里上'.split('')
 // 出现在短语任意位置即说明是动作短语的动词体标记（如“伸出手来拉著宝玉”）。
 const PHRASE_VERB_MARKERS = new Set(['着', '著']);
 
-// 与姓名形状判定共用同一口径：至少两个音译信号字，或带间隔号的 3 字以上片段。
+// 与姓名形状判定共用同一口径：带间隔号的 3 字以上片段，或至少 3 字且含两个音译信号字。
+// 两字片段不按音译名放行，避免把 `夫来` 这类普通词组合当成音译名。
 export function isTransliterationLike(name: string) {
   const chars = [...name].filter((char) => char !== '·');
   const signals = chars.filter((char) => TRANSLITERATION_CHARS.has(char)).length;
-  return signals >= 2 || (name.includes('·') && chars.length >= 3);
+  return (name.includes('·') && chars.length >= 3) || (chars.length >= 3 && signals >= 2);
 }
 
 export function isPhraseCandidate(name: string): boolean {

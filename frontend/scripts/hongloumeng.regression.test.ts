@@ -27,6 +27,13 @@ describe.skipIf(!existsSync(novelPath))('红楼梦本地提取回归', () => {
     expect(names).not.toContain('宝玉');
     expect(names).toContain('贾代儒');
     expect(names).not.toContain('代儒');
+    expect(names).toContain('贾探春');
+    expect(names).not.toContain('探春');
+    expect(names).toContain('贾迎春');
+    expect(names).not.toContain('迎春');
+    for (const person of ['春燕', '珍珠', '琥珀']) {
+      expect(names).toContain(person);
+    }
     expect(names.some((name) => name === '王熙凤' || name === '凤姐儿' || name === '凤姐'))
       .toBe(true);
     for (const expected of [
@@ -40,6 +47,8 @@ describe.skipIf(!existsSync(novelPath))('红楼梦本地提取回归', () => {
     );
     expect(aliasesOf('贾宝玉')).toContain('宝玉');
     expect(aliasesOf('贾代儒')).toContain('代儒');
+    expect(aliasesOf('贾探春')).toContain('探春');
+    expect(aliasesOf('贾迎春')).toContain('迎春');
     expect(aliasesOf('林黛玉')).toContain('黛玉');
     expect(aliasesOf('薛宝钗')).toContain('宝钗');
     expect(aliasesOf('凤姐儿')).toContain('凤姐');
@@ -53,6 +62,8 @@ describe.skipIf(!existsSync(novelPath))('红楼梦本地提取回归', () => {
       '玻璃', '女婿', '越发', '容易', '来吃', '不妥', '姑爷', '舅母', '姐因',
       '暗暗', '快快', '半晌', '讲究', '不受用', '不止', '宁荣', '芙蓉',
       '孙女儿', '来不依', '接声儿', '姑娘不', '大夫来', '东西来',
+      // v1.2.3 弱来源名词、职业泛称与截断切片
+      '夫来', '官司', '汗巾', '镜子', '伙计', '祖母',
     ]) {
       expect(names).not.toContain(noise);
     }

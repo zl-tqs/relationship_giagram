@@ -62,4 +62,23 @@ describe('在线人物匹配', () => {
       selected: false,
     });
   });
+
+  it('在线全名与本地简称互相匹配并补充别名', () => {
+    const localRows: MergeableCandidate[] = [
+      {
+        key: 'tanchun',
+        originalName: '探春',
+        name: '探春',
+        count: 442,
+        confidence: 'high',
+        selected: true,
+        aliases: [],
+      },
+    ];
+    const online = [{ name: '贾探春', aliases: ['蕉下客'], description: '贾府三小姐' }];
+
+    expect(buildOnlineCandidateRows(localRows, online)[0].matched).toBe(true);
+    expect(addOnlineAliases(localRows, online)[0].aliases)
+      .toEqual(expect.arrayContaining(['贾探春', '蕉下客']));
+  });
 });

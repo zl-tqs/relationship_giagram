@@ -20,6 +20,11 @@ export class AnalysisController {
     return this.analysis.quota(user.userId);
   }
 
+  @Post('quota/reset')
+  resetQuota(@CurrentUser() user: { userId: string }) {
+    return this.analysis.resetQuota(user.userId);
+  }
+
   @Post('online-lookup')
   onlineLookup(
     @CurrentUser() user: { userId: string },

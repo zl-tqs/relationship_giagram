@@ -66,6 +66,15 @@ export class AnalysisService implements OnModuleInit, OnModuleDestroy {
     return { date, used, limit, remaining: Math.max(0, limit - used) };
   }
 
+  async resetQuota(userId: string) {
+    this.onlineUsage.delete(userId);
+    await this.jobs.update(
+      { userId, quotaDate: todayKey() },
+      { quotaDate: '1970-01-01' },
+    );
+    return this.quota(userId);
+  }
+
   async onlineLookup(userId: string, dto: OnlineLookupDto): Promise<OnlineLookupResult> {
     if (dto.mode === 'never') {
       return { confidence: 'low', characters: [], relations: [], sources: [] };

@@ -14,6 +14,7 @@ describe('AnalysisService', () => {
     save: vi.fn(),
     count: vi.fn(),
     delete: vi.fn(),
+    update: vi.fn(),
   };
   const resultsRepo = {
     findOne: vi.fn(),
@@ -250,6 +251,27 @@ describe('AnalysisService', () => {
     const quota = await service.quota('u1');
     expect(quota).toMatchObject({ used: 1, limit: 3, remaining: 2 });
     expect(quota.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  it('重置今日配额时清空在线用量并释放当天任务计数', async () => {
+    ai.lookupOnline.mockResolvedValue({
+      confidence: 'medium',
+      characters: [],
+      relations: [],
+      sources: ['AI 知识库'],
+    });
+    await service.onlineLookup('u1', { title: '红楼梦', mode: 'auto' });
+    await expect(service.quota('u1')).resolves.toMatchObject({ used: 1 });
+
+    jobsRepo.update.mockResolvedValue({ affected: 2 });
+    jobsRepo.count.mockResolvedValue(0);
+    await service.resetQuota('u1');
+
+    expect(jobsRepo.update).toHaveBeenCalledWith(
+      { userId: 'u1', quotaDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) },
+      { quotaDate: '1970-01-01' },
+    );
+    await expect(service.quota('u1')).resolves.toMatchObject({ used: 0, limit: 3, remaining: 3 });
   });
 
   it('清理过期任务与结果', async () => {

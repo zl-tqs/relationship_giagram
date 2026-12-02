@@ -368,6 +368,45 @@ describe('候选规范化回归', () => {
     }
   });
 
+  it('过滤弱来源普通名词并保留名词姓名白名单', () => {
+    const text = [
+      '他见了官司，又向汗巾问好。',
+      '他见镜子，向伙计打听，跟在祖母后面。',
+      '他见了珍珠，又向琥珀问好，回头见春燕走来。',
+    ].join('\n');
+
+    const names = extractCharacterCandidates(text).map((candidate) => candidate.name);
+
+    for (const noise of ['官司', '汗巾', '镜子', '伙计', '祖母']) {
+      expect(names).not.toContain(noise);
+    }
+    for (const person of ['珍珠', '琥珀', '春燕']) {
+      expect(names).toContain(person);
+    }
+  });
+
+  it('两字音译误判不产生大夫来的夫来切片', () => {
+    const names = extractCharacterCandidates('请大夫来了。').map((candidate) => candidate.name);
+
+    expect(names).not.toContain('夫来');
+    expect(names).not.toContain('大夫来');
+  });
+
+  it('同辈共用姓氏与末字时补全简称', () => {
+    const text = [
+      '贾迎春说道：“一。”',
+      '贾惜春说道：“二。”',
+      ...Array.from({ length: 12 }, (_, index) => `探春说道：“${index}。”`),
+    ].join('\n');
+
+    const candidates = extractCharacterCandidates(text);
+    const byName = new Map(candidates.map((candidate) => [candidate.name, candidate]));
+
+    expect(byName.has('贾探春')).toBe(true);
+    expect(byName.get('贾探春')?.aliases).toContain('探春');
+    expect(byName.has('探春')).toBe(false);
+  });
+
   it('弱证据的副词/动词被过滤，容易在强来源下保留', () => {
     const weakText = '他越发容易来吃，也觉得不妥。';
     const weakNames = extractCharacterCandidates(weakText).map((candidate) => candidate.name);

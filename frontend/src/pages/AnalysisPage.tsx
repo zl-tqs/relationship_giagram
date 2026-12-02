@@ -1,13 +1,13 @@
 import {
-  Alert, AutoComplete, Button, Card, Checkbox, Empty, Input, Select, Space, Spin, Steps,
+  Alert, AutoComplete, Button, Card, Checkbox, Empty, Input, Popconfirm, Select, Space, Spin, Steps,
   Table, Tag, Typography, Upload, message,
 } from 'antd';
 import type { TableProps } from 'antd';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  confirmAnalysis, createAnalysisJob, getAnalysisQuota, onlineLookup, saveAnalysisStructured,
-  updateAnalysisResult, type AnalysisQuota,
+  confirmAnalysis, createAnalysisJob, getAnalysisQuota, onlineLookup, resetAnalysisQuota,
+  saveAnalysisStructured, updateAnalysisResult, type AnalysisQuota,
 } from '../api/analysis';
 import { saveCanvas } from '../api/canvas';
 import { toApiError } from '../api/client';
@@ -130,6 +130,7 @@ export function AnalysisPage() {
   const [jobId, setJobId] = useState<string | null>(null);
   const [model, setModel] = useState('');
   const [busy, setBusy] = useState(false);
+  const [resettingQuota, setResettingQuota] = useState(false);
   const [error, setError] = useState('');
 
   const textRef = useRef('');
@@ -142,6 +143,18 @@ export function AnalysisPage() {
       setQuota(null);
     }
   }, []);
+
+  const resetQuota = async () => {
+    setResettingQuota(true);
+    try {
+      setQuota(await resetAnalysisQuota());
+      message.success('今日 AI 配额已重置');
+    } catch (e) {
+      message.error(errorMessage(e));
+    } finally {
+      setResettingQuota(false);
+    }
+  };
 
   useEffect(() => {
     void refreshQuota();
@@ -723,6 +736,18 @@ export function AnalysisPage() {
               今日剩余 {quota.remaining}/{quota.limit} 次
             </Tag>
           )}
+          {/* 开发联调入口；上线前连同 POST /analysis/quota/reset 一起移除。 */}
+          <Popconfirm
+            title="重置今日 AI 配额？"
+            description="仅用于开发联调，用户可借此绕过每日次数限制。"
+            okText="重置"
+            cancelText="取消"
+            onConfirm={() => void resetQuota()}
+          >
+            <Button size="small" loading={resettingQuota}>
+              重置次数
+            </Button>
+          </Popconfirm>
           <Button onClick={() => navigate('/')}>返回主界面</Button>
         </Space>
       </div>

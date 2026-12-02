@@ -35,6 +35,11 @@ export async function getAnalysisQuota() {
   return data;
 }
 
+export async function resetAnalysisQuota() {
+  const { data } = await api.post<AnalysisQuota>('/analysis/quota/reset');
+  return data;
+}
+
 export async function onlineLookup(payload: {
   title: string;
   author?: string;
