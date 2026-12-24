@@ -6,6 +6,7 @@ const LoginPage = lazy(() => import('./pages/LoginPage').then((m) => ({ default:
 const HomePage = lazy(() => import('./pages/HomePage').then((m) => ({ default: m.HomePage })));
 const WorkspacePage = lazy(() => import('./pages/WorkspacePage').then((m) => ({ default: m.WorkspacePage })));
 const AnalysisPage = lazy(() => import('./pages/AnalysisPage').then((m) => ({ default: m.AnalysisPage })));
+const SettingsPage = lazy(() => import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })));
 
 function PageFallback() {
   return <div style={{ display: 'grid', placeItems: 'center', minHeight: '100vh' }}>加载中…</div>;
@@ -30,6 +31,14 @@ const router = createBrowserRouter([
     element: (
       <RequireAuth>
         {withFallback(<AnalysisPage />)}
+      </RequireAuth>
+    ),
+  },
+  {
+    path: '/settings',
+    element: (
+      <RequireAuth>
+        {withFallback(<SettingsPage />)}
       </RequireAuth>
     ),
   },

@@ -1,7 +1,14 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { JwtService } from '@nestjs/jwt';
+import { DataSource } from 'typeorm';
 import { createHash } from 'node:crypto';
+import { AnalysisJob } from '../analysis/analysis-job.entity.js';
+import { AnalysisResult } from '../analysis/analysis-result.entity.js';
+import { Canvas } from '../canvases/canvas.entity.js';
+import { Project } from '../projects/project.entity.js';
+import { UserSetting } from '../settings/user-setting.entity.js';
+import { CanvasSnapshot } from '../snapshots/canvas-snapshot.entity.js';
 import { AuthService } from './auth.service.js';
 import { RefreshToken } from './refresh-token.entity.js';
 import { UsersService } from '../users/users.service.js';
@@ -20,6 +27,13 @@ describe('AuthService', () => {
     findOne: vi.fn(),
     save: vi.fn((t) => Promise.resolve(t)),
   };
+  const manager = {
+    find: vi.fn(),
+    delete: vi.fn(),
+  };
+  const dataSource = {
+    transaction: vi.fn(async (callback: (value: typeof manager) => unknown) => callback(manager)),
+  };
   const jwt = { sign: vi.fn(() => 'access-token') };
 
   beforeEach(async () => {
@@ -29,6 +43,7 @@ describe('AuthService', () => {
         UsersService,
         { provide: getRepositoryToken(User), useValue: usersRepo },
         { provide: getRepositoryToken(RefreshToken), useValue: refreshRepo },
+        { provide: DataSource, useValue: dataSource },
         { provide: JwtService, useValue: jwt },
       ],
     }).compile();
@@ -37,6 +52,9 @@ describe('AuthService', () => {
     refreshRepo.findOne.mockReset();
     refreshRepo.save.mockClear();
     jwt.sign.mockClear();
+    manager.find.mockReset();
+    manager.delete.mockReset();
+    dataSource.transaction.mockClear();
   });
 
   it('register 邮箱重复抛 Conflict', async () => {
@@ -174,5 +192,35 @@ describe('AuthService', () => {
     refreshRepo.findOne.mockResolvedValue(null);
     await expect(service.logout('missing')).resolves.toEqual({ success: true });
     expect(refreshRepo.save).not.toHaveBeenCalled();
+  });
+
+  it('注销账号立即硬删除该用户的全部数据库数据', async () => {
+    manager.find.mockImplementation(async (entity: unknown) => {
+      if (entity === AnalysisJob) return [{ id: 'j1' }];
+      if (entity === Project) return [{ id: 'p1' }];
+      return [];
+    });
+
+    await expect(service.deleteAccount('u1')).resolves.toEqual({ success: true });
+
+    expect(dataSource.transaction).toHaveBeenCalledTimes(1);
+    expect(manager.find).toHaveBeenCalledWith(
+      AnalysisJob,
+      expect.objectContaining({ where: { userId: 'u1' }, withDeleted: true }),
+    );
+    expect(manager.find).toHaveBeenCalledWith(
+      Project,
+      expect.objectContaining({ where: { ownerId: 'u1' }, withDeleted: true }),
+    );
+    expect(manager.delete.mock.calls.map(([entity]) => entity)).toEqual([
+      AnalysisResult,
+      AnalysisJob,
+      CanvasSnapshot,
+      Canvas,
+      Project,
+      RefreshToken,
+      UserSetting,
+      User,
+    ]);
   });
 });

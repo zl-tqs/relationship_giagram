@@ -13,6 +13,7 @@ interface AuthState {
   anonymous: () => Promise<void>;
   restore: () => Promise<void>;
   logout: () => void;
+  deleteAccount: () => Promise<void>;
 }
 
 export const useAuthStore = create<AuthState>((set, get) => ({
@@ -51,5 +52,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     set({ token: null, user: null });
     if (userId) void clearUserDrafts(userId);
     if (refreshToken) void authApi.logout(refreshToken).catch(() => undefined);
+  },
+  async deleteAccount() {
+    await authApi.deleteAccount();
+    clearTokens();
+    clearStoredUser();
+    set({ token: null, user: null });
   },
 }));

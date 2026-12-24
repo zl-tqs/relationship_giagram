@@ -12,6 +12,7 @@ import {
 import { saveCanvas } from '../api/canvas';
 import { toApiError } from '../api/client';
 import { saveLocalAnalysisDebug } from '../api/debug';
+import { getSettings, updateSettings } from '../api/settings';
 import {
   addOnlineAliases, buildOnlineCandidateRows, mergeCandidateRows,
   type MergeableCandidate, type OnlineCandidateRow,
@@ -158,11 +159,26 @@ export function AnalysisPage() {
 
   useEffect(() => {
     void refreshQuota();
+    let cancelled = false;
+    void getSettings()
+      .then((settings) => {
+        if (cancelled) return;
+        const mode = settings.analysisOnlineMode;
+        if (mode === 'auto' || mode === 'always' || mode === 'never') {
+          localStorage.setItem(ONLINE_MODE_STORAGE_KEY, mode);
+          setOnlineMode(mode);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
   }, [refreshQuota]);
 
   const updateOnlineMode = (mode: OnlineLookupMode) => {
     localStorage.setItem(ONLINE_MODE_STORAGE_KEY, mode);
     setOnlineMode(mode);
+    void updateSettings({ analysisOnlineMode: mode }).catch(() => undefined);
   };
 
   const queryOnline = async (
@@ -748,6 +764,7 @@ export function AnalysisPage() {
               重置次数
             </Button>
           </Popconfirm>
+          <Button onClick={() => navigate('/settings')}>设置</Button>
           <Button onClick={() => navigate('/')}>返回主界面</Button>
         </Space>
       </div>

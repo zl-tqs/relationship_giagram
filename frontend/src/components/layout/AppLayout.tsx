@@ -133,6 +133,13 @@ export function AppLayout({ children }: { children: ReactNode }) {
         >
           AI 提取小说
         </Button>
+        <Button
+          block
+          style={{ marginTop: 8 }}
+          onClick={() => requestLeave(() => navigate('/settings'))}
+        >
+          设置
+        </Button>
         <List
           size="small"
           style={{ marginTop: 8, flex: 1, overflow: 'auto' }}

@@ -36,3 +36,8 @@ export async function anonymous(nickname?: string) {
 export async function logout(refreshToken: string) {
   await api.post('/auth/logout', { refreshToken });
 }
+
+export async function deleteAccount() {
+  const { data } = await api.delete<{ success: boolean }>('/auth/account');
+  return data;
+}

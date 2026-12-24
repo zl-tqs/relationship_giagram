@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Post, UseGuards } from '@nestjs/common';
 import { CurrentUser } from './current-user.decorator.js';
 import { JwtAuthGuard } from './jwt-auth.guard.js';
 import { AuthService } from './auth.service.js';
@@ -39,5 +39,11 @@ export class AuthController {
   @Get('me')
   me(@CurrentUser() user: { userId: string }) {
     return this.auth.me(user.userId);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Delete('account')
+  deleteAccount(@CurrentUser() user: { userId: string }) {
+    return this.auth.deleteAccount(user.userId);
   }
 }

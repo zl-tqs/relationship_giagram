@@ -3,8 +3,15 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { JwtService } from '@nestjs/jwt';
 import * as argon2 from 'argon2';
 import { createHash, randomBytes } from 'node:crypto';
-import { Repository } from 'typeorm';
+import { DataSource, In, Repository } from 'typeorm';
+import { AnalysisJob } from '../analysis/analysis-job.entity.js';
+import { AnalysisResult } from '../analysis/analysis-result.entity.js';
+import { Canvas } from '../canvases/canvas.entity.js';
+import { Project } from '../projects/project.entity.js';
+import { UserSetting } from '../settings/user-setting.entity.js';
+import { CanvasSnapshot } from '../snapshots/canvas-snapshot.entity.js';
 import { UsersService } from '../users/users.service.js';
+import { User } from '../users/user.entity.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
 import { RefreshToken } from './refresh-token.entity.js';
@@ -18,6 +25,7 @@ export class AuthService {
     private readonly users: UsersService,
     private readonly jwt: JwtService,
     @InjectRepository(RefreshToken) private readonly refreshTokens: Repository<RefreshToken>,
+    private readonly dataSource: DataSource,
   ) {}
 
   async register(dto: RegisterDto) {
@@ -64,6 +72,36 @@ export class AuthService {
       token.revokedAt = new Date();
       await this.refreshTokens.save(token);
     }
+    return { success: true };
+  }
+
+  async deleteAccount(userId: string) {
+    await this.dataSource.transaction(async (manager) => {
+      const jobs = await manager.find(AnalysisJob, {
+        where: { userId },
+        withDeleted: true,
+        select: ['id'],
+      });
+      if (jobs.length > 0) {
+        await manager.delete(AnalysisResult, { jobId: In(jobs.map((job) => job.id)) });
+      }
+      await manager.delete(AnalysisJob, { userId });
+
+      const projects = await manager.find(Project, {
+        where: { ownerId: userId },
+        withDeleted: true,
+        select: ['id'],
+      });
+      if (projects.length > 0) {
+        const projectIds = projects.map((project) => project.id);
+        await manager.delete(CanvasSnapshot, { projectId: In(projectIds) });
+        await manager.delete(Canvas, { projectId: In(projectIds) });
+      }
+      await manager.delete(Project, { ownerId: userId });
+      await manager.delete(RefreshToken, { userId });
+      await manager.delete(UserSetting, { userId });
+      await manager.delete(User, { id: userId });
+    });
     return { success: true };
   }
 

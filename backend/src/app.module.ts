@@ -9,6 +9,7 @@ import { ProjectsModule } from './projects/projects.module.js';
 import { CanvasesModule } from './canvases/canvases.module.js';
 import { SnapshotsModule } from './snapshots/snapshots.module.js';
 import { AnalysisModule } from './analysis/analysis.module.js';
+import { SettingsModule } from './settings/settings.module.js';
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { AnalysisModule } from './analysis/analysis.module.js';
     CanvasesModule,
     SnapshotsModule,
     AnalysisModule,
+    SettingsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
