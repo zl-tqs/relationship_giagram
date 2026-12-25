@@ -426,6 +426,21 @@ describe('候选规范化回归', () => {
     }
   });
 
+  it('过滤称谓、服饰、动作短语与副词语气噪声', () => {
+    const text = [
+      '奶子说道：“一。”',
+      '性子说道：“二。”',
+      '他见裙子，又向快请看。',
+      '他见小丫鬟，原来不惯，自幼见如此。',
+    ].join('\n');
+
+    const names = extractCharacterCandidates(text).map((candidate) => candidate.name);
+
+    for (const noise of ['奶子', '裙子', '快请', '不惯', '性子', '小丫鬟', '自幼']) {
+      expect(names).not.toContain(noise);
+    }
+  });
+
   it('两字音译误判不产生大夫来的夫来切片', () => {
     const names = extractCharacterCandidates('请大夫来了。').map((candidate) => candidate.name);
 
