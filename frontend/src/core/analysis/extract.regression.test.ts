@@ -385,6 +385,32 @@ describe('候选规范化回归', () => {
     }
   });
 
+  it('过滤弱来源形容词/动词与切片，强上下文保留小名候选', () => {
+    const weakText = [
+      '他见标致，又向受用问好，和顽耍说话。',
+      '他见小小，原来不见他。',
+      '王夫人不等回完，便说：“好。”',
+    ].join('\n');
+    const weakNames = extractCharacterCandidates(weakText).map((candidate) => candidate.name);
+
+    for (const noise of ['标致', '受用', '顽耍', '小小', '来不', '夫人不']) {
+      expect(weakNames).not.toContain(noise);
+    }
+
+    const strongText = [
+      '小小说道：“一。”',
+      '含泪说道：“二。”',
+      '分派说道：“三。”',
+      '不依说道：“四。”',
+    ].join('\n');
+    const strongNames = extractCharacterCandidates(strongText).map((candidate) => candidate.name);
+
+    expect(strongNames).toContain('小小');
+    for (const noise of ['含泪', '分派', '不依']) {
+      expect(strongNames).not.toContain(noise);
+    }
+  });
+
   it('两字音译误判不产生大夫来的夫来切片', () => {
     const names = extractCharacterCandidates('请大夫来了。').map((candidate) => candidate.name);
 
