@@ -411,6 +411,21 @@ describe('候选规范化回归', () => {
     }
   });
 
+  it('过滤量词短语、亲属自称、官职和集合名词', () => {
+    const text = [
+      '那婆子便接声儿道：“一。”',
+      '他见夫妇，又向心肠问好。',
+      '他见家母，又向节度问好。',
+      '他见节度使，仍叫一声儿。',
+    ].join('\n');
+
+    const names = extractCharacterCandidates(text).map((candidate) => candidate.name);
+
+    for (const noise of ['声儿', '一声儿', '夫妇', '心肠', '家母', '节度', '节度使']) {
+      expect(names).not.toContain(noise);
+    }
+  });
+
   it('两字音译误判不产生大夫来的夫来切片', () => {
     const names = extractCharacterCandidates('请大夫来了。').map((candidate) => candidate.name);
 
