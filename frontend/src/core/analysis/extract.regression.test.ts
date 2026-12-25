@@ -441,6 +441,22 @@ describe('候选规范化回归', () => {
     }
   });
 
+  it('过滤身份称谓、亲属泛称、器物与建筑名词', () => {
+    const text = [
+      '小太监说道：“一。”',
+      '干娘说道：“二。”',
+      '他见学生，又向阴阳问好。',
+      '他见祖父，又向笔砚问好。',
+      '他见房舍，又见女学生。',
+    ].join('\n');
+
+    const names = extractCharacterCandidates(text).map((candidate) => candidate.name);
+
+    for (const noise of ['小太监', '干娘', '学生', '女学生', '阴阳', '祖父', '笔砚', '房舍']) {
+      expect(names).not.toContain(noise);
+    }
+  });
+
   it('两字音译误判不产生大夫来的夫来切片', () => {
     const names = extractCharacterCandidates('请大夫来了。').map((candidate) => candidate.name);
 
