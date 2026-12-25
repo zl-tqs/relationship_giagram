@@ -31,7 +31,7 @@ describe.skipIf(!existsSync(novelPath))('红楼梦本地提取回归', () => {
     expect(names).not.toContain('探春');
     expect(names).toContain('贾迎春');
     expect(names).not.toContain('迎春');
-    for (const person of ['春燕', '珍珠', '琥珀']) {
+    for (const person of ['春燕', '珍珠', '琥珀', '入画']) {
       expect(names).toContain(person);
     }
     expect(names.some((name) => name === '王熙凤' || name === '凤姐儿' || name === '凤姐'))
@@ -72,6 +72,8 @@ describe.skipIf(!existsSync(novelPath))('红楼梦本地提取回归', () => {
       '奶子', '裙子', '快请', '不惯', '性子', '小丫鬟', '自幼',
       // 身份称谓、亲属泛称、器物与建筑名词
       '阴阳', '小太监', '学生', '女学生', '祖父', '笔砚', '房舍', '干娘',
+      // 词尾、器物、集合称谓与切片
+      '包儿', '麒麟', '送殡', '爷儿', '玉一面', '中所', '自古',
     ]) {
       expect(names).not.toContain(noise);
     }

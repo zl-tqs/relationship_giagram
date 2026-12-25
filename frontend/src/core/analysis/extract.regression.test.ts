@@ -457,6 +457,24 @@ describe('候选规范化回归', () => {
     }
   });
 
+  it('过滤词尾、器物、集合称谓与切片，并保留真实人物入画', () => {
+    const text = [
+      '自古说道：“一。”',
+      '中所说道：“二。”',
+      '他见包儿，又向麒麟问好。',
+      '他见爷儿，又向送殡问好。',
+      '宝玉一面看，一面问：“姐姐好？”',
+      '入画说道：“三。”',
+    ].join('\n');
+
+    const names = extractCharacterCandidates(text).map((candidate) => candidate.name);
+
+    for (const noise of ['包儿', '麒麟', '送殡', '爷儿', '玉一面', '中所', '自古']) {
+      expect(names).not.toContain(noise);
+    }
+    expect(names).toContain('入画');
+  });
+
   it('两字音译误判不产生大夫来的夫来切片', () => {
     const names = extractCharacterCandidates('请大夫来了。').map((candidate) => candidate.name);
 
