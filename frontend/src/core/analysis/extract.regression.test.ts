@@ -475,6 +475,20 @@ describe('候选规范化回归', () => {
     expect(names).toContain('入画');
   });
 
+  it('过滤光景切片、器物与夫人因切片', () => {
+    const text = [
+      '他见这般光景，又向灯笼问好。',
+      '他见斗篷，又向风筝问好。',
+      '王夫人因说道：“一。”',
+    ].join('\n');
+
+    const names = extractCharacterCandidates(text).map((candidate) => candidate.name);
+
+    for (const noise of ['般光景', '灯笼', '斗篷', '风筝', '夫人因']) {
+      expect(names).not.toContain(noise);
+    }
+  });
+
   it('两字音译误判不产生大夫来的夫来切片', () => {
     const names = extractCharacterCandidates('请大夫来了。').map((candidate) => candidate.name);
 
