@@ -504,6 +504,20 @@ describe('候选规范化回归', () => {
     }
   });
 
+  it('过滤普通名词胭脂并保留真实人物侍书与文官', () => {
+    const text = [
+      '他见胭脂，又拿起胭脂。',
+      '侍书说道：“一。”',
+      '文官笑道：“二。”',
+    ].join('\n');
+
+    const names = extractCharacterCandidates(text).map((candidate) => candidate.name);
+
+    expect(names).not.toContain('胭脂');
+    expect(names).toContain('侍书');
+    expect(names).toContain('文官');
+  });
+
   it('两字音译误判不产生大夫来的夫来切片', () => {
     const names = extractCharacterCandidates('请大夫来了。').map((candidate) => candidate.name);
 
