@@ -489,6 +489,21 @@ describe('候选规范化回归', () => {
     }
   });
 
+  it('过滤儿化词尾、情态动词与谓词切片', () => {
+    const text = [
+      '就是有亲戚一家儿来，你既有了人家儿。',
+      '想凤姐必是懒待见人。',
+      '见他年老，又见他事多。',
+      '送顽意儿。',
+    ].join('\n');
+
+    const names = extractCharacterCandidates(text).map((candidate) => candidate.name);
+
+    for (const noise of ['家儿', '懒待', '年老', '事多', '顽意儿']) {
+      expect(names).not.toContain(noise);
+    }
+  });
+
   it('两字音译误判不产生大夫来的夫来切片', () => {
     const names = extractCharacterCandidates('请大夫来了。').map((candidate) => candidate.name);
 
